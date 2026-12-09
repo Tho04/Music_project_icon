@@ -1,90 +1,86 @@
-# Classificazione di generi musicali: KB + regole vs modelli statistici
+# Classificazione del genere musicale: KB e modelli statistici
 
-Progetto ICon. Un sistema che predice il genere di un brano da feature audio, con
-una knowledge base (ontologia OWL e regole spiegabili) confrontata con modelli di
-machine learning.
+Progetto per il corso di Ingegneria della Conoscenza (ICon). Il sistema predice il genere di un brano a partire da feature audio, confrontando un ragionamento basato su una knowledge base (ontologia OWL e regole spiegabili) con modelli di machine learning.
+
+Per il dettaglio delle scelte tecniche, del protocollo di valutazione e dei limiti, vedi [`DOCUMENTAZIONE.md`](DOCUMENTAZIONE.md).
 
 ## Dati
 
-Dataset `maharshipandya/spotify-tracks-dataset` (licenza BSD), 114 000 brani.
-Usiamo sette generi, uno per classe dell'ontologia: Rock, Pop, Jazz, Classica,
-HipHop, House, Ambient. Pulizia: si scartano i brani presenti in più generi scelti
-(etichetta ambigua) e quelli con tempo nullo. Restano 6 547 brani.
+Dataset `maharshipandya/spotify-tracks-dataset` su Hugging Face (licenza BSD), con 114.000 brani. Il progetto usa sette generi, uno per classe dell'ontologia: Rock, Pop, Jazz, Classica, HipHop, House, Ambient.
 
-Il file `data/dataset_raw.csv` non è incluso nello zip per dimensione: va messo in `data/`.
+Dopo la pulizia restano 6.547 brani. Sono esclusi i brani presenti sotto più generi scelti e quelli con tempo nullo.
 
-## Struttura
+Il dataset non è incluso nel repository. Per ottenerlo:
 
-| File | Ruolo | Tema ICon |
-|---|---|---|
-| `ontologia.py` | Ontologia OWL (owlready2): generi con gerarchia (Elettronica → House, Ambient) | Rappresentazione |
-| `regole.py` | Otto regole su feature audio; un bersaglio astratto (Elettronica) si distribuisce ai sottogeneri via KB | Ragionamento |
-| `modelli.py` | Regressione logistica, Random Forest, SVM su sole feature audio | Apprendimento |
-| `esperimento.py` | CV esterna ripetuta (5 fold × 3) + GridSearch interno; media ± sd; disaccordi | Valutazione |
-| `consiglia.py` | Brani dello stesso genere predetto, motivati dalle regole | Spiegabilità |
-| `dati.py` | Caricamento e pulizia del dataset | Dati |
-| `scarica_dataset.py` | Esporta un sottoinsieme in CSV (eseguito in locale) | Dati |
-| `split.py` | Separazione fissa del test finale | |
-| `analisi_errori.py` | Matrice di confusione, recall e copertura sul solo pool | |
-| `test_regole.py` | 10 test unitari su ontologia, regole e coerenza vettoriale | |
+```bash
+pip install datasets pandas
+python scarica_dataset.py
+```
+
+Lo script crea `spotify_generi.csv`. Per la pipeline serve il file completo del dataset in `data/dataset_raw.csv`, che puoi scaricare dalla pagina del dataset su Hugging Face.
+
+## Installazione
+
+```bash
+pip install -r requirements.txt
+```
 
 ## Esecuzione
 
 ```bash
-pip install owlready2 scikit-learn pandas numpy
-python -m unittest test_regole -v
-python main.py
+python -m unittest test_regole -v   # 10 test unitari
+python main.py                      # pipeline completa, risultati in output/
+python analisi_errori.py            # analisi degli errori sul solo pool di sviluppo
 ```
+
+I risultati vengono salvati in `output/`: ontologia `generi.owl`, risultati per fold, soglie tarate, matrici di confusione e disaccordi.
+
+## Struttura
+
+| File | Contenuto |
+|---|---|
+| `ontologia.py` | Ontologia OWL (owlready2) con gerarchia dei generi |
+| `regole.py` | Otto regole spiegabili, soglie di base e classificazione |
+| `modelli.py` | Pipeline e griglie dei modelli statistici |
+| `esperimento.py` | Protocollo di valutazione, taratura delle soglie, matrici di confusione |
+| `consiglia.py` | Suggerimenti di brani motivati dalle regole |
+| `dati.py` | Caricamento e pulizia del dataset |
+| `split.py` | Separazione del test finale |
+| `analisi_errori.py` | Analisi degli errori sul solo pool |
+| `main.py` | Pipeline completa |
+| `test_regole.py` | Test unitari |
+| `scarica_dataset.py` | Esportazione del dataset in CSV |
 
 ## Protocollo
 
-1. Il 20% stratificato (1 310 brani) è messo da parte come **test finale** e valutato una sola volta.
-2. Il restante 80% (5 237 brani) è il **pool di sviluppo**: analisi degli errori, revisione delle regole, CV esterna 5 fold × 3 ripetizioni con taratura delle soglie per fold (solo sul training) e GridSearch interno.
-3. Le soglie finali sono tarate sull'intero pool; modelli e soglie vengono poi valutati sul test finale.
+1. Il 20% stratificato (1.310 brani) è il **test finale**: viene valutato una sola volta.
+2. Il restante 80% (5.237 brani) è il **pool di sviluppo**: analisi degli errori, revisione delle regole, cross-validation.
+3. La cross-validation è esterna, a 5 fold e ripetuta 3 volte. Su ogni fold le soglie delle regole vengono tarate solo sul training, e i modelli usano un GridSearch interno.
 
 ## Risultati
 
-Pool (CV, media ± sd sui 15 fold):
+Test finale (1.310 brani, valutazione unica):
 
-| Modello | Accuracy | Macro-F1 |
+| Modello | Accuratezza | Macro-F1 |
 |---|---|---|
-| Random Forest | 0.719 ± 0.011 | 0.716 ± 0.011 |
-| SVM (RBF) | 0.622 ± 0.011 | 0.613 ± 0.012 |
-| Regressione logistica | 0.550 ± 0.014 | 0.538 ± 0.014 |
-| Regole (KB), tarate per fold | 0.475 ± 0.015 | 0.477 ± 0.017 |
-| Regole (KB), soglie di base | 0.378 ± 0.016 | 0.376 ± 0.017 |
+| Random Forest | 0,734 | 0,730 |
+| SVM (RBF) | 0,644 | 0,636 |
+| Regressione logistica | 0,563 | 0,555 |
+| Regole, soglie tarate sul pool | 0,466 | 0,466 |
+| Regole, soglie di base | 0,365 | 0,365 |
 
-Test finale (1 310 brani, valutazione unica):
+La confusione più frequente è tra Classica e Ambient, per tutti i modelli. Le feature audio disponibili non bastano a separare bene questi due generi.
 
-| Modello | Accuracy | Macro-F1 |
-|---|---|---|
-| Random Forest | 0.734 | 0.730 |
-| SVM (RBF) | 0.644 | 0.636 |
-| Regressione logistica | 0.563 | 0.555 |
-| Regole (KB), tarate sul pool | 0.466 | 0.466 |
-| Regole (KB), soglie di base | 0.365 | 0.365 |
+## Limiti
 
-Le regole sono state rivedute dopo l'analisi degli errori sul pool: tre regole aggiunte
-hanno portato la copertura dal 54% al 73%. Il test finale è coerente con la CV, quindi la
-revisione non si è adattata al test. Le regole restano sotto i modelli: Classica e Ambient
-sono confuse perché le feature audio non le separano bene, e le regole usano soglie rigide.
+- Le sette feature audio non bastano a separare generi acusticamente simili.
+- Le regole R9–R11 sono state aggiunte dopo l'analisi degli errori sul pool, non indipendentemente da esso. Il test finale è rimasto chiuso fino alla valutazione.
+- Le soglie di base derivano da conoscenza musicale generale e non sono state validate da esperti.
+- Il sistema è testato su sette generi su 114 e non è generalizzabile automaticamente agli altri.
 
-## Matrice di confusione media (CV sul pool, recall sulla diagonale)
+## Sviluppi possibili
 
-Random Forest: la classe più difficile è Classica, con recall 0.689; il 18,5% dei brani
-classici è predetto come Ambient, e il 13,4% degli Ambient come Classica. Le regole di base
-mostrano lo stesso schema in modo più marcato (42% dei Classica predetti come Ambient). Le
-file `output/matrice_*_norm.csv` e `output/matrice_*_conteggi.csv` contengono i valori completi.
-
-## Limiti da dichiarare
-
-- Le soglie sono tarate **solo sul training di ogni fold** o sul pool, mai sul test finale.
-- Le regole sono state modificate dopo l'analisi degli errori sul pool: il test finale è rimasto chiuso fino alla fine, ma le regole non sono state scelte in modo indipendente dal pool.
-- I modelli usano solo feature audio, senza il genere come input, per evitare leakage.
-- Le metriche sono medie su fold; la matrice di confusione media per classe non è ancora nel codice.
-
-## Prossimi passi
-
-1. Separare meglio Classica e Ambient, ad esempio con feature di tempo o di contesto che il dataset non ha.
-2. Confrontare Classica e Ambient con altre feature, se disponibili (la matrice conferma che è la confusione principale).
-3. Scrivere la documentazione con le scelte di rappresentazione, le soglie e i limiti.
+- Aggiungere feature come timbro o struttura armonica, per separare Classica e Ambient.
+- Validare le soglie di base con un esperto di musica.
+- Confrontare con un ragionamento probabilistico, ad esempio una rete bayesiana, per gestire l'incertezza tra generi vicini.
+- Estendere il sistema ad altri generi e valutarlo su un secondo dataset.
