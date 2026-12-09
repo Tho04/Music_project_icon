@@ -1,8 +1,8 @@
 # Progetto ICon: classificazione del genere musicale con KB e modelli statistici
 
 **Componenti del gruppo:** progetto individuale
-**Nome, matricola, utenza:** [da completare: nome, matricola, utenza @studenti.uniba.it]
-**Repository del codice:** [da completare: URL del repository, se presente]
+**Nome, matricola, utenza:** Gianthomas De Crescenzo, matricola 829927, g.decrescenzo2@studenti.uniba.it
+**Repository del codice:** https://github.com/Tho04/Music_project_icon
 **Appello di consegna:** [da completare]
 
 ---
