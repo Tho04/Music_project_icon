@@ -174,7 +174,7 @@ risultato è coerente con la CV, quindi la revisione non sembra essersi adattata
 | SVM (RBF) + KB | 0,597 ± 0,010 | 0,589 ± 0,011 |
 | Regressione logistica | 0,550 ± 0,014 | 0,538 ± 0,014 |
 | Regressione logistica + KB | 0,571 ± 0,018 | 0,561 ± 0,018 |
-| Rete bayesiana | 0,526 ± 0,018 | 0,511 ± 0,018 |
+| Rete bayesiana | 0,525 ± 0,023 | 0,510 ± 0,023 |
 | Regole, soglie tarate per fold | 0,475 ± 0,015 | 0,477 ± 0,017 |
 | Regole, soglie di base | 0,378 ± 0,016 | 0,376 ± 0,017 |
 
@@ -203,7 +203,7 @@ Ambient viene predetto come Classica nel 13,4% dei casi. Le matrici complete son
   la versione BASE (0,712 contro 0,719 in CV, 0,727 contro 0,734 nel test). Per la
   regressione logistica l'integrazione aiuta (+2,1 punti in CV, +0,9 nel test), mentre per
   la SVM peggiora (−2,5 punti in CV).
-- **La rete bayesiana** (0,526 in CV, 0,537 nel test) è sotto i modelli discriminativi ma sopra
+- **La rete bayesiana** (0,525 in CV, 0,537 nel test) è sotto i modelli discriminativi ma sopra
   le regole di base. Ha vincoli di indipendenza più forti e questo si paga in accuratezza.
 - **La Random Forest è in overfitting.** L'accuratezza di training è 1,0, mentre quella di CV
   cresce ancora alla dimensione massima di training (0,716 con 4.189 brani): più dati
